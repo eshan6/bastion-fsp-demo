@@ -1,0 +1,10 @@
+# OS / editor cruft
+.DS_Store
+.vscode/
+.idea/
+*.swp
+
+# Vercel
+.vercel/
+
+# nothing else — this is a static site, no node_modules, no build artifacts
