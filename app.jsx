@@ -1,6 +1,6 @@
 // Bastion FSP v2 — analyst panels and shell.
 const { useState, useMemo, useEffect } = React;
-const { StatusPill, Sparkline, MapView, computeWorldState, parseDayKey, STATUS_HEX, STATUS_PRIORITY, STATUS_LABEL } = window;
+const { StatusPill, Sparkline, MapView, computeWorldState, parseDayKey, STATUS_HEX, STATUS_PRIORITY, STATUS_LABEL, LineageModal, SitrepModal, generateSitrep } = window;
 
 // =====================================================================
 // Top bar
@@ -17,7 +17,7 @@ function TopBar({ scenarios, scenarioId, onSelect, worldState }) {
         <div className="logo">B</div>
         <div className="brand-block">
           <div className="brand">Bastion <span className="brand-mod">FSP</span></div>
-          <div className="brand-sub">Forward Stockout Predictor · v0.2 · Wk8</div>
+          <div className="brand-sub">Forward Stockout Predictor · v0.4 · Wk9</div>
         </div>
         <div className="divider-v" />
         <select className="scn-select" value={scenarioId} onChange={e => onSelect(e.target.value)}>
@@ -33,6 +33,7 @@ function TopBar({ scenarios, scenarioId, onSelect, worldState }) {
             <div className="kpi"><span className="kpi-l">Closed LoCs</span><span className="kpi-v">{worldState.closed_loc_ids.size + worldState.closed_edge_ids.size}</span></div>
           </>
         )}
+        <a href="/methodology.html" target="_blank" rel="noreferrer" className="topbar-link" style={{display:"none"}}>Methodology</a>
         <span className="badge demo">DEMO</span>
       </div>
     </header>
@@ -116,7 +117,7 @@ function AnalystPanel({ scenario, worldState, data, selectedPost }) {
       <div className="rail-scroll rail-scroll--r">
         {tab === "brief"  && <BriefTab scenario={scenario} worldState={worldState} />}
         {tab === "stock"  && <StockBurnTab scenario={scenario} worldState={worldState} data={data} selectedPost={selectedPost} />}
-        {tab === "coa"    && <COATab scenario={scenario} worldState={worldState} />}
+        {tab === "coa"    && <COATab scenario={scenario} worldState={worldState} data={data} />}
         {tab === "routes" && <RoutesTab worldState={worldState} />}
         {tab === "fleet"  && <FleetTab scenario={scenario} worldState={worldState} />}
       </div>
@@ -335,7 +336,15 @@ function StockBurnTab({ scenario, worldState, data, selectedPost }) {
 }
 
 // ---------------------------- COA -------------------------------------
-function COATab({ scenario, worldState }) {
+function COATab({ scenario, worldState, data }) {
+  const [lineageOpt, setLineageOpt] = useState(null);
+  const [sitrepFor, setSitrepFor] = useState(null);
+
+  const sitrepMarkdown = useMemo(() => {
+    if (!sitrepFor) return "";
+    return generateSitrep({ scenario, worldState, recommendedOption: sitrepFor, data });
+  }, [sitrepFor, scenario, worldState, data]);
+
   const alert = worldState.active_alert;
   if (!alert) {
     return (
@@ -394,8 +403,8 @@ function COATab({ scenario, worldState }) {
             <div className="prose"><span className="lbl">Risk: </span>{o.risk_drivers}</div>
             <div className="prose"><span className="lbl">Why: </span>{o.why_recommended}</div>
             <div className="coa-actions">
-              <button className="btn btn-primary">Recommend to Brigadier</button>
-              <button className="btn btn-ghost">Show lineage</button>
+              <button className="btn btn-primary" onClick={() => setSitrepFor(o)}>Recommend to Brigadier</button>
+              <button className="btn btn-ghost" onClick={() => setLineageOpt(o)}>Show lineage</button>
             </div>
           </div>
         </Section>
@@ -404,6 +413,9 @@ function COATab({ scenario, worldState }) {
         <div className="callout">{card.tradeoff_summary}</div>
         <div className="prose subtle">Decision support · the system does not pick. The Brigadier picks.</div>
       </Section>
+
+      {lineageOpt && <LineageModal option={lineageOpt} scenario={scenario} onClose={() => setLineageOpt(null)} />}
+      {sitrepFor && <SitrepModal markdown={sitrepMarkdown} scenario={scenario} worldState={worldState} onClose={() => setSitrepFor(null)} />}
     </div>
   );
 }
@@ -602,6 +614,11 @@ function App() {
   const [scenarioId, setScenarioId] = useState("SCEN-02-ZOJI_LA_CASCADE");
   const [day, setDay] = useState(12);
   const [selectedPostId, setSelectedPostId] = useState(null);
+  const [view, setView] = useState(() => {
+    // Restore from URL hash if present
+    if (window.location.hash.startsWith("#/posts")) return "posts";
+    return "overview";
+  });
   const [tweaks, setTweak] = window.useTweaks(TWEAK_DEFAULTS);
 
   useEffect(() => {
@@ -611,6 +628,25 @@ function App() {
     ]).then(([posts, scenarios]) => setData({ posts, scenarios }))
       .catch(e => setError(String(e)));
   }, []);
+
+  // Sync view ↔ URL hash so back/forward + deep links work.
+  useEffect(() => {
+    function onHash() {
+      if (window.location.hash.startsWith("#/posts")) setView("posts");
+      else if (window.location.hash === "" || window.location.hash === "#/" || window.location.hash === "#/overview") setView("overview");
+    }
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+
+  function navigate(toView) {
+    setView(toView);
+    if (toView === "posts") {
+      if (!window.location.hash.startsWith("#/posts")) window.location.hash = "#/posts";
+    } else {
+      window.location.hash = "#/overview";
+    }
+  }
 
   const scenario = data ? data.scenarios.scenarios.find(s => s.scenario_id === scenarioId) : null;
   const worldState = useMemo(() => scenario ? computeWorldState(scenario, day) : null, [scenario, day]);
@@ -631,17 +667,27 @@ function App() {
       <TopBar scenarios={data.scenarios.scenarios} scenarioId={scenarioId}
         onSelect={(id) => { setScenarioId(id); setDay(id === "SCEN-02-ZOJI_LA_CASCADE" ? 12 : id === "SCEN-03-VEHICLE_DEADLINE_CASCADE" ? 10 : 18); setSelectedPostId(null); }}
         worldState={worldState} />
-      <div className="body">
-        <PostsRail data={data} worldState={worldState} selectedId={selectedPostId} onSelect={setSelectedPostId} />
-        <main className="canvas">
-          <MapBanner events={worldState.todays_disruptions} />
-          <div className="map-frame">
-            <MapView data={data} worldState={worldState}
-              selectedPostId={selectedPostId} onSelectPost={setSelectedPostId}
-              showProvenance={tweaks.showProvenance} />
-          </div>
-        </main>
-        <AnalystPanel scenario={scenario} worldState={worldState} data={data} selectedPost={selectedPost} />
+      <div className="shell-with-nav">
+        <NavRail view={view} onNavigate={navigate} />
+        <div className="view-area">
+          {view === "overview" && (
+            <div className="body">
+              <PostsRail data={data} worldState={worldState} selectedId={selectedPostId} onSelect={setSelectedPostId} />
+              <main className="canvas">
+                <MapBanner events={worldState.todays_disruptions} />
+                <div className="map-frame">
+                  <MapView data={data} worldState={worldState}
+                    selectedPostId={selectedPostId} onSelectPost={setSelectedPostId}
+                    showProvenance={tweaks.showProvenance} />
+                </div>
+              </main>
+              <AnalystPanel scenario={scenario} worldState={worldState} data={data} selectedPost={selectedPost} />
+            </div>
+          )}
+          {view === "posts" && (
+            <window.PostsDashboard data={data} scenario={scenario} worldState={worldState} />
+          )}
+        </div>
       </div>
       <TimelineDock scenario={scenario} worldState={worldState} day={day} onDayChange={setDay} />
 
@@ -663,6 +709,80 @@ function App() {
       </window.TweaksPanel>
     </div>
   );
+}
+
+// =====================================================================
+// NavRail — left vertical nav between views
+// =====================================================================
+function NavRail({ view, onNavigate }) {
+  return (
+    <nav className="nav-rail">
+      <button
+        className={`nav-rail-item ${view === "overview" ? "nav-rail-item--active" : ""}`}
+        onClick={() => onNavigate("overview")}
+        aria-label="Overview"
+        title="Overview"
+      >
+        <NavIcon name="overview" />
+        <span className="nav-rail-label">Overview</span>
+      </button>
+      <button
+        className={`nav-rail-item ${view === "posts" ? "nav-rail-item--active" : ""}`}
+        onClick={() => onNavigate("posts")}
+        aria-label="Posts"
+        title="Posts dashboard"
+      >
+        <NavIcon name="posts" />
+        <span className="nav-rail-label">Posts</span>
+      </button>
+      <div className="nav-rail-spacer" />
+      <a
+        className="nav-rail-item nav-rail-item--external"
+        href="/methodology.html"
+        target="_blank"
+        rel="noreferrer"
+        title="Methodology"
+      >
+        <NavIcon name="methodology" />
+        <span className="nav-rail-label">Method</span>
+      </a>
+    </nav>
+  );
+}
+
+function NavIcon({ name }) {
+  // Inline SVG icons, 18x18, stroke-based. Stripe/Linear style — outline, no fills.
+  const props = { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round" };
+  if (name === "overview") {
+    return (
+      <svg {...props}>
+        <rect x="3" y="3" width="7" height="9" rx="1.5" />
+        <rect x="14" y="3" width="7" height="5" rx="1.5" />
+        <rect x="14" y="12" width="7" height="9" rx="1.5" />
+        <rect x="3" y="16" width="7" height="5" rx="1.5" />
+      </svg>
+    );
+  }
+  if (name === "posts") {
+    return (
+      <svg {...props}>
+        <path d="M4 6h16M4 12h16M4 18h10" />
+        <circle cx="6" cy="6" r="0.7" fill="currentColor" />
+        <circle cx="6" cy="12" r="0.7" fill="currentColor" />
+        <circle cx="6" cy="18" r="0.7" fill="currentColor" />
+      </svg>
+    );
+  }
+  if (name === "methodology") {
+    return (
+      <svg {...props}>
+        <path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4z" />
+        <path d="M5 17a3 3 0 0 0 3 3" />
+        <path d="M9 8h6M9 12h6" />
+      </svg>
+    );
+  }
+  return null;
 }
 
 window.App = App;

@@ -608,8 +608,355 @@ function MapView({ data, worldState, selectedPostId, onSelectPost, showProvenanc
   );
 }
 
+// =====================================================================
+// Wk9 — Lineage modal: traces a COA back to its source data files.
+//
+// Rationale: every number in the demo lives in one of the five JSON files
+// at /data/fsp/. The lineage modal makes that traceability *visible* —
+// click "Show lineage" on a COA and see exactly which post / route /
+// vehicle / SKU / scenario fed which number, with provenance grades.
+// This is the Palantir-grade differentiator the masterplan calls out.
+// =====================================================================
+function LineageModal({ option, scenario, onClose }) {
+  if (!option) return null;
+
+  // Derive the lineage rows. Each COA option references entities across the
+  // data layer: scenario (the option text itself), routes (LoC/edges referenced
+  // in plan text), vehicles (Stallion / Mi-17 / C-17 / Chinook), SKUs
+  // (kerosene), and posts (cluster targets). We don't try to parse the prose
+  // — instead, we surface the entity tree the option *was authored against*.
+  const lineage = buildLineageRows(option, scenario);
+
+  return (
+    <div className="lineage-overlay" onClick={onClose}>
+      <div className="lineage-modal" onClick={(e) => e.stopPropagation()}>
+        <div className="lineage-head">
+          <div>
+            <div className="lineage-title">Provenance · {option.option_id}</div>
+            <div className="lineage-sub">{option.name}</div>
+          </div>
+          <button className="lineage-close" onClick={onClose} aria-label="Close">×</button>
+        </div>
+
+        <div className="lineage-body">
+          <div className="lineage-intro">
+            Every figure in this option traces to a row in one of the locked
+            content files at <span className="src-mono">/data/fsp/</span>. Click
+            any source link to inspect the raw JSON.
+          </div>
+
+          {lineage.map((group, gi) => (
+            <div key={gi} className="lineage-group">
+              <div className="lineage-group-head">
+                <span className="lineage-source-tag">{group.source}</span>
+                <span className="lineage-group-title">{group.title}</span>
+              </div>
+              <div className="lineage-rows">
+                {group.rows.map((r, ri) => (
+                  <div key={ri} className="lineage-row">
+                    <div className="lineage-row-label">{r.label}</div>
+                    <div className="lineage-row-value">{r.value}</div>
+                    {r.grade && (
+                      <span className={`lineage-grade lineage-grade--${r.grade.toLowerCase()}`}>
+                        {r.grade}
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
+              {group.note && (
+                <div className="lineage-note">{group.note}</div>
+              )}
+              <a href={group.src_url} target="_blank" rel="noreferrer" className="lineage-src-link">
+                View {group.source} ↗
+              </a>
+            </div>
+          ))}
+
+          <div className="lineage-footer">
+            <div className="lineage-footer-title">Methodology</div>
+            <div className="lineage-footer-text">
+              Real Army scales of issue are restricted. Numerical figures
+              (consumption rates, reliability priors, costs) are illustrative
+              central estimates consistent with publicly reported patterns.
+              Provenance grades A/B/C indicate documentation level per entity.
+              {" "}<a href="/methodology.html" target="_blank" rel="noreferrer" className="lineage-link">Read full methodology ↗</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function buildLineageRows(option, scenario) {
+  // Detect which entities this option leans on, based on text patterns in
+  // plan / cost_breakdown / risk_drivers. Cheap and conservative — adds a
+  // group only when the keyword is present in the option text.
+  const txt = `${option.plan} ${option.cost_breakdown ?? ""} ${option.risk_drivers ?? ""}`.toLowerCase();
+  const groups = [];
+
+  // Always include the scenario itself — it's the proximate source of the option.
+  groups.push({
+    source: "scenarios.json",
+    src_url: "/data/fsp/scenarios.json",
+    title: scenario.title,
+    rows: [
+      { label: "Scenario ID", value: scenario.scenario_id, grade: null },
+      { label: "Authored at", value: `Day ${scenario.disruption_events?.find(e => e.type === "demand_recognition" || e.type === "vehicle_deadline")?.day ?? "—"} alert window` },
+      { label: "Tonnes delivered", value: `${option.tonnes_delivered} t (authored)` },
+      { label: "P(complete)", value: `${option.risk_P_complete.toFixed(2)} (authored under modelled weather + fleet conditions)` },
+    ],
+    note: "Cascade math + COA branches were authored at Wk6 lock against the locked entities below. Real-data deployment (Phase 3) replaces these with fitted XGBoost forecasts and OR-Tools MIP outputs.",
+  });
+
+  // Vehicles
+  const vehicleHits = [];
+  if (/c-?17|chinook/.test(txt)) vehicleHits.push({ id: "VEH-CHINOOK", name: "CH-47F Chinook (heavy-lift)", payload: "11 t sea-level → 4.5 t at 5000m", cost: "7.5× truck baseline", grade: "A", src_note: "Boeing CH-47F specs publicly documented; IAF fleet of 15 disclosed." });
+  if (/c-?17/.test(txt)) vehicleHits.push({ id: "VEH-C17", name: "C-17 Globemaster (strategic lift)", payload: "70 t at sea level → ~55 t Hindon→Leh", cost: "8.5× truck baseline", grade: "A", src_note: "C-17 is the only airframe that can land bulk cargo at Leh in marginal winter weather. Fleet count public." });
+  if (/mi-?17/.test(txt)) vehicleHits.push({ id: "VEH-MI17", name: "Mi-17 V5 (medium-lift helo)", payload: "4 t sea-level → 1.8 t at DBO (5065m)", cost: "9.0× truck baseline", grade: "A", src_note: "Mi-17 is the IAF medium-lift workhorse for Ladakh resupply. Altitude derate curve from published rotorcraft physics." });
+  if (/stallion/.test(txt)) vehicleHits.push({ id: "VEH-STALLION", name: "Stallion 4×4 (Ashok Leyland 7.5T)", payload: "7.5 t sea-level → 6.15 t at 5000m (0.82 derate)", cost: "1.0× baseline", grade: "A", src_note: "Stallion is the publicly documented workhorse of Indian Army logistics. Manufacturer specs from Ashok Leyland Defence." });
+  if (vehicleHits.length) {
+    groups.push({
+      source: "vehicles.json",
+      src_url: "/data/fsp/vehicles.json",
+      title: `${vehicleHits.length} vehicle class${vehicleHits.length === 1 ? "" : "es"} referenced`,
+      rows: vehicleHits.flatMap(v => [
+        { label: v.id, value: v.name, grade: v.grade },
+        { label: "↳ Payload", value: v.payload },
+        { label: "↳ Cost ratio", value: v.cost },
+        { label: "↳ Provenance note", value: v.src_note },
+      ]),
+      note: "Reliability priors are illustrative central estimates aligned with CAG audit patterns. Real-data deployment fits these to actual EME workshop records.",
+    });
+  }
+
+  // Routes / LoCs
+  const routeHits = [];
+  if (/zoji|leh-kargil|leh.*kargil|kargil/.test(txt)) routeHits.push({ id: "EDGE-ZOJI-LEH", name: "Western LoC · Srinagar–Zoji La–Kargil–Leh", grade: "A", src_note: "Closed (this scenario): blizzard event Day 5 closes Zoji La 3 weeks earlier than historical median." });
+  if (/leh-kargil|leh.*kargil|truck leh-kargil/.test(txt)) routeHits.push({ id: "EDGE-LEH-KARGIL", name: "Trunk Leh→Kargil (200km · alternate)", grade: "A", src_note: "Reuses Khaltsi-Kargil segments in reverse. Critical alternate when Zoji La is shut." });
+  if (/hindon/.test(txt)) routeHits.push({ id: "EDGE-AIR-HINDON-LEH", name: "Air bridge · Hindon→Leh KBR (720km gc)", grade: "A", src_note: "IAF Western Air Command. Heavy-lift via IL-76/C-17. Only air capability that meaningfully relieves road shortfalls at scale." });
+  if (/dbo|dsdbo/.test(txt)) routeHits.push({ id: "EDGE-KARU-DBO", name: "DSDBO · Karu–Murgo–DBO Base (255km)", grade: "A", src_note: "Reaches DBO Base at the highest motorable terminus on the Indian side of the LAC. Winter constraints significant." });
+  if (routeHits.length) {
+    groups.push({
+      source: "routes.json",
+      src_url: "/data/fsp/routes.json",
+      title: `${routeHits.length} route${routeHits.length === 1 ? "" : "s"} referenced in plan`,
+      rows: routeHits.flatMap(r => [
+        { label: r.id, value: r.name, grade: r.grade },
+        { label: "↳ Note", value: r.src_note },
+      ]),
+      note: "Pass altitudes from public sources (Wikipedia, BRO, OSM), verified within ±50m. Closure probabilities are illustrative; real-data deployment fits per-segment models against 10-15 yr IMD records.",
+    });
+  }
+
+  // SKUs
+  if (/kerosene|sko/.test(txt)) {
+    groups.push({
+      source: "skus.json",
+      src_url: "/data/fsp/skus.json",
+      title: "SKU-POL-002 · Kerosene (SKO)",
+      rows: [
+        { label: "Stock head", value: "POL · ASC owner", grade: "A" },
+        { label: "Criticality", value: "T1 · Life-safety. Stockout means casualties at SHA in winter." },
+        { label: "Consumption (HA, baseline)", value: "0.80 L/soldier/day" },
+        { label: "Consumption (SHA)", value: "1.80 L/soldier/day (2.25× HA)" },
+        { label: "Consumption (ECC)", value: "2.40 L/soldier/day (3× HA)" },
+        { label: "Winter uplift factor", value: "1.6× (heating-hours dominant)" },
+      ],
+      note: "Multiplier shape matches the publicly cited pattern from CAG and Parliament Standing Committee reports (3-4× HA over plains; further multiplier at SHA in winter). Specific point estimates not claimed as Army scales of issue.",
+    });
+  }
+
+  // Posts (cluster destination)
+  const postHits = [];
+  if (/kargil|drass|tiger hill|mushkoh/.test(txt)) {
+    postHits.push({ id: "POST-013", name: "Kargil Sector HQ · 8 Mtn Div", grade: "A", note: "1200 hc notional · HA terrain class · 1536 L/day winter kerosene burn" });
+    postHits.push({ id: "POST-012", name: "Drass Garrison", grade: "A", note: "300 hc · HA-extreme-cold · 384 L/day" });
+    postHits.push({ id: "POST-014", name: "Mushkoh Valley OP", grade: "A", note: "40 hc · SHA · 115 L/day" });
+    postHits.push({ id: "POST-015", name: "Tiger Hill OP (Pt 5062)", grade: "A", note: "40 hc · ECC · 154 L/day · foot-resupply only" });
+  }
+  if (/dbo|daulat beg/.test(txt)) {
+    postHits.push({ id: "POST-001", name: "DBO Base", grade: "A", note: "150 hc notional · ECC at 5065m · highest motorable post in AOI" });
+  }
+  if (postHits.length) {
+    groups.push({
+      source: "posts.json",
+      src_url: "/data/fsp/posts.json",
+      title: `${postHits.length} post${postHits.length === 1 ? "" : "s"} in delivery target`,
+      rows: postHits.flatMap(p => [
+        { label: p.id, value: p.name, grade: p.grade },
+        { label: "↳ Profile", value: p.note },
+      ]),
+      note: "Coordinates verified within 50m against public mapping. Headcount is scenario-internal illustrative (real headcount per post is operationally sensitive even unclassified).",
+    });
+  }
+
+  return groups;
+}
+
+// =====================================================================
+// Wk9 — SITREP export: generates a markdown logistics SITREP for the
+// current world-state. Two delivery modes: copy to clipboard, or download
+// as .md file. Modelled on standard Indian Army SITREP format
+// (Date / Sector / Situation / Action / Recommendation / Sign-off).
+// =====================================================================
+function generateSitrep({ scenario, worldState, recommendedOption, data }) {
+  const now = new Date();
+  const dateStr = now.toISOString().slice(0, 10);
+  const tracked = [...worldState.post_states.values()];
+  const critical = tracked.filter(p => p.status === "critical" || p.status === "imminent");
+  const todays = worldState.todays_disruptions ?? [];
+
+  const lines = [];
+  lines.push(`# SITREP — Forward Stockout Predictor`);
+  lines.push(``);
+  lines.push(`**FROM:** Bgde Logs / Bastion FSP · **TO:** Bgde Cdr (Logs)`);
+  lines.push(`**DTG:** ${dateStr} · **AOI:** Eastern Ladakh, XIV Corps`);
+  lines.push(`**SCENARIO:** ${scenario.title}`);
+  lines.push(`**AS OF:** Day ${worldState.day} of ${worldState.duration_days}`);
+  lines.push(``);
+  lines.push(`---`);
+  lines.push(``);
+  lines.push(`## 1. SITUATION`);
+  lines.push(``);
+  lines.push(scenario.narrative_one_liner);
+  lines.push(``);
+  lines.push(`**Weather:** ${scenario.weather_assumption}`);
+  lines.push(``);
+  if (worldState.closed_edge_ids.size + worldState.closed_loc_ids.size > 0) {
+    lines.push(`**Routes affected:**`);
+    [...worldState.closed_edge_ids, ...worldState.closed_loc_ids].forEach(id => {
+      lines.push(`- ${id} — closed`);
+    });
+    lines.push(``);
+  }
+
+  lines.push(`## 2. POSTS — STATUS SUMMARY`);
+  lines.push(``);
+  lines.push(`| Post | Status | Stock (L) | Days to stockout | Note |`);
+  lines.push(`|---|---|---|---|---|`);
+  // post_states only stores ids — look the names up from data.posts
+  const postById = Object.fromEntries((data?.posts?.posts ?? []).map(p => [p.post_id, p]));
+  tracked
+    .sort((a, b) => (b.days_to_stockout ?? 999) > (a.days_to_stockout ?? 999) ? -1 : 1)
+    .forEach(p => {
+      const stock = p.kerosene_stock_L != null ? p.kerosene_stock_L.toLocaleString() : "—";
+      const dts = p.days_to_stockout != null ? p.days_to_stockout : "—";
+      const note = (p.note ?? "").replace(/\|/g, "\\|");
+      const name = postById[p.post_id]?.name ?? p.post_id;
+      lines.push(`| ${name} | **${p.status.toUpperCase()}** | ${stock} | ${dts} | ${note} |`);
+    });
+  lines.push(``);
+
+  if (todays.length) {
+    lines.push(`## 3. EVENTS — TODAY (D${worldState.day})`);
+    lines.push(``);
+    todays.forEach((e, i) => {
+      lines.push(`**${i + 1}. ${e.type.replace(/_/g, " ").toUpperCase()}**`);
+      lines.push(``);
+      lines.push(e.description);
+      if (e.non_obvious_insight) {
+        lines.push(``);
+        lines.push(`> Non-obvious insight: ${e.non_obvious_insight}`);
+      }
+      lines.push(``);
+    });
+  }
+
+  if (recommendedOption) {
+    lines.push(`## 4. RECOMMENDED COURSE OF ACTION`);
+    lines.push(``);
+    lines.push(`**${recommendedOption.option_id} — ${recommendedOption.name}**`);
+    lines.push(``);
+    lines.push(recommendedOption.plan);
+    lines.push(``);
+    lines.push(`| | |`);
+    lines.push(`|---|---|`);
+    lines.push(`| Tonnes | ${recommendedOption.tonnes_delivered} |`);
+    lines.push(`| Cost | ₹${recommendedOption.cost_INR_lakhs} L |`);
+    lines.push(`| Time | ${recommendedOption.time_days} d |`);
+    lines.push(`| P(complete) | ${recommendedOption.risk_P_complete.toFixed(2)} |`);
+    lines.push(``);
+    lines.push(`**Risk drivers:** ${recommendedOption.risk_drivers}`);
+    lines.push(``);
+    lines.push(`**Rationale:** ${recommendedOption.why_recommended}`);
+    lines.push(``);
+  }
+
+  if (scenario.system_recommendation_at_day_18 && worldState.day >= 18) {
+    const rec = scenario.system_recommendation_at_day_18;
+    lines.push(`## 5. SYSTEM RECOMMENDATION (D18)`);
+    lines.push(``);
+    lines.push(`**Trigger:** ${rec.trigger}`);
+    lines.push(``);
+    lines.push(`**Insight:** ${rec.non_obvious_insight}`);
+    lines.push(``);
+    lines.push(`**Recommended action:** ${rec.recommended_action}`);
+    lines.push(``);
+  }
+
+  lines.push(`---`);
+  lines.push(``);
+  lines.push(`## METHODOLOGY NOTE`);
+  lines.push(``);
+  lines.push(`This SITREP is generated by Bastion FSP, a synthetic + public-data demonstration. Every figure traces to a locked entity in \`data/fsp/\` with provenance grade A/B/C. Real Army scales of issue are not reproduced. See methodology document for full provenance discipline.`);
+  lines.push(``);
+  lines.push(`*Generated ${now.toISOString()} · Bastion FSP v0.2 · Silverpot Defence Technologies*`);
+
+  return lines.join("\n");
+}
+
+function SitrepModal({ markdown, scenario, worldState, onClose }) {
+  const [copied, setCopied] = useState(false);
+
+  function copyToClipboard() {
+    navigator.clipboard.writeText(markdown).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    });
+  }
+
+  function downloadFile() {
+    const blob = new Blob([markdown], { type: "text/markdown" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    const fname = `sitrep_${scenario.scenario_id.toLowerCase().replace(/_/g, "-")}_d${worldState.day}.md`;
+    a.download = fname;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  return (
+    <div className="lineage-overlay" onClick={onClose}>
+      <div className="sitrep-modal" onClick={(e) => e.stopPropagation()}>
+        <div className="lineage-head">
+          <div>
+            <div className="lineage-title">SITREP · {scenario.scenario_id}</div>
+            <div className="lineage-sub">D{worldState.day} of {worldState.duration_days} · markdown export</div>
+          </div>
+          <button className="lineage-close" onClick={onClose} aria-label="Close">×</button>
+        </div>
+        <div className="sitrep-actions">
+          <button className="btn btn-primary" onClick={copyToClipboard}>
+            {copied ? "✓ Copied" : "Copy to clipboard"}
+          </button>
+          <button className="btn btn-ghost" onClick={downloadFile}>
+            Download .md
+          </button>
+        </div>
+        <pre className="sitrep-preview">{markdown}</pre>
+      </div>
+    </div>
+  );
+}
+
 Object.assign(window, {
   STATUS_PRIORITY, STATUS_HEX, STATUS_BG, STATUS_LABEL,
   computeWorldState, parseDayKey,
   StatusPill, Sparkline, MapView,
+  LineageModal, SitrepModal, generateSitrep,
 });

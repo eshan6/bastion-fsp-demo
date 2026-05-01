@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Methodology · Bastion FSP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+    font-size: 14.5px; line-height: 1.65; color: #0f172a;
+    background: #f8fafc;
+    -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+  }
+  .page { max-width: 760px; margin: 0 auto; padding: 48px 24px 80px; }
+  .top { display: flex; align-items: center; gap: 12px; margin-bottom: 32px; padding-bottom: 16px; border-bottom: 1px solid #e2e8f0; }
+  .logo { width: 28px; height: 28px; border-radius: 5px; background: linear-gradient(160deg,#2563eb,#1d4ed8); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; }
+  .brand { font-size: 14.5px; font-weight: 700; }
+  .brand-mod { color: #2563eb; }
+  .brand-sub { font-size: 11.5px; color: #64748b; margin-top: 1px; }
+  .back-link { margin-left: auto; font-size: 12.5px; color: #475569; text-decoration: none; padding: 5px 10px; border: 1px solid #e2e8f0; border-radius: 4px; }
+  .back-link:hover { background: #fff; color: #0f172a; }
+
+  h1 { font-size: 26px; line-height: 1.25; font-weight: 700; margin: 0 0 8px; letter-spacing: -0.01em; }
+  .subtitle { font-size: 13px; color: #64748b; margin-bottom: 28px; }
+  h2 { font-size: 17px; font-weight: 700; margin: 36px 0 12px; letter-spacing: -0.005em; }
+  h3 { font-size: 14.5px; font-weight: 600; margin: 22px 0 8px; }
+  p { margin: 0 0 14px; color: #1e293b; }
+  hr { border: 0; border-top: 1px solid #e2e8f0; margin: 28px 0; }
+  code { font-family: "JetBrains Mono", monospace; font-size: 12.5px; background: #eff6ff; color: #1d4ed8; padding: 1.5px 5px; border-radius: 3px; }
+  .lead { font-size: 15.5px; color: #0f172a; padding: 14px 18px; background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; line-height: 1.6; }
+  .grade-tag { display: inline-block; font-family: "JetBrains Mono", monospace; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 3px; margin-right: 4px; }
+  .grade-a { background: #f0fdf4; color: #166534; }
+  .grade-b { background: #fefce8; color: #854d0e; }
+  .grade-c { background: #f1f5f9; color: #475569; }
+  .footer-meta { margin-top: 48px; padding-top: 16px; border-top: 1px solid #e2e8f0; font-size: 12px; color: #94a3b8; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="top">
+    <div class="logo">B</div>
+    <div>
+      <div class="brand">Bastion <span class="brand-mod">FSP</span></div>
+      <div class="brand-sub">Forward Stockout Predictor — Methodology</div>
+    </div>
+    <a href="/" class="back-link">← Back to demo</a>
+  </div>
+
+  <h1>Methodology</h1>
+  <div class="subtitle">Project Bastion · Silverpot Defence Technologies · Wk6 lock</div>
+
+  <hr/>
+
+  <h2>The trade, stated upfront</h2>
+  <div class="lead">
+    This demonstration is built on synthetic and publicly-sourced data. It does not use, reproduce, or claim to reproduce any classified or restricted Indian Army information. Real Army scales of issue, post-level headcounts, depot stocking levels, and unit-level ORBAT details are not public, and this demo does not attempt to recreate them.
+  </div>
+
+  <p>What this demo does claim is that the architecture, ontology, modelling approach, and operator-facing workflow are correct — and that, when integrated with real Army Service Corps, Army Ordnance Corps, and EME data feeds during a Phase 3 pilot, the same platform will produce decision-grade predictions of stockout risk on real forward posts.</p>
+
+  <p>The data shown here is illustrative. The platform is real. Where any number — a consumption rate, a vehicle reliability prior, a closure probability — is illustrative rather than sourced, it is graded explicitly in the underlying data files (provenance grades A, B, or C, defined below). Anyone reviewing the demo can audit any specific entity in seconds.</p>
+
+  <hr/>
+
+  <h2>What FSP is</h2>
+
+  <p>The Forward Stockout Predictor is the wedge product for Project Bastion — Silverpot's predictive sustainment platform for high-altitude formations. It is scoped to a single AOI (Eastern Ladakh, XIV Corps area) and a single problem: predicting per-post per-SKU stockout risk over a 90-day horizon, accounting for terrain, weather, route closures, and vehicle reliability.</p>
+
+  <p>Three scripted scenarios drive the narrative: a normal-operations baseline, a Zoji La closure cascade, and a vehicle deadline cascade. The demo's design assumption is that an experienced retired Lt Gen logistics advisor watching FSP for ten minutes can recognize the geographic and operational realism. That assumption is testable; we welcome it being tested.</p>
+
+  <hr/>
+
+  <h2>Provenance grading — what's synthetic and what's not</h2>
+
+  <p>Every entity in the demo's data layer carries a <code>provenance_grade</code> field — A, B, or C — defined consistently across all five JSON files in <code>data/fsp/</code>.</p>
+
+  <p><span class="grade-tag grade-a">A</span> <strong>Publicly documented.</strong> Coordinates, names, altitudes, route distances, vehicle specifications, and major operational facts that can be verified against open sources — Wikipedia, MoD annual reports, BRO publications, manufacturer brochures, news archives, CAG performance audits, Lok Sabha Standing Committee reports. Roughly two-thirds of the demo's named entities fall into this grade.</p>
+
+  <p><span class="grade-tag grade-b">B</span> <strong>Real area, illustrative instance.</strong> The area, terrain feature, or category is publicly known, but the specific instance shown is illustrative. The Galwan valley is publicly known; the exact picket position labelled <code>POST-003 FOB Galwan</code> is a representative position consistent with reported deployments, not a claim about a specific real picket. Roughly one-quarter of entities fall here.</p>
+
+  <p><span class="grade-tag grade-c">C</span> <strong>Generic designator.</strong> The entity exists for demo coverage but is not modelled on any specific real entity. <code>POST-004 PP-North-1</code> is the clearest example: patrol points are numbered in real life, but the numbering scheme and exact locations are not public, so a generic designator is used. Grade-C entities are deliberately rare.</p>
+
+  <p>This grading is enforced at the file level. If a reviewer wants to audit which specific posts are real and which are illustrative, they open <code>data/fsp/posts.json</code> and read the <code>provenance_grade</code> field on each entry. The same applies to routes, vehicles, and SKUs.</p>
+
+  <p>Numerical figures — consumption rates, reliability priors, costs — sit in a different category. These are illustrative central estimates consistent with publicly reported patterns, not direct citations of restricted Army data.</p>
+
+  <hr/>
+
+  <h2>How the data was constructed</h2>
+
+  <h3>Posts and depots</h3>
+  <p>15 forward posts and 4 depots covering four sub-sectors of Eastern Ladakh — DBO axis, Pangong-Chushul, Demchok-Hanle, and Kargil-Drass. Coordinates for grade-A posts are taken from public mapping sources and verified to within 50m. Altitudes are from public elevation data (SRTM, Bhuvan). Names use the publicly documented form where one exists.</p>
+
+  <h3>Routes</h3>
+  <p>Hybrid model: strategic Lines of Communication (the Srinagar-Leh axis via Zoji La, the Manali-Leh axis via Baralacha and Taglang La, and the air bridge from Hindon and Chandigarh) are fully segmented at every chokepoint with independent closure behaviour. Pass altitudes verified within ±50m. Closure-driver categories taken from publicly documented BRO maintenance records and news archives. Specific closure probabilities per day per pass are illustrative central estimates — real-data deployment will fit these to the actual 10-15 year IMD record per chokepoint.</p>
+
+  <h3>SKUs</h3>
+  <p>30 SKUs across six stock heads (Rations, POL, Ammunition, Medical, Clothing, General) — the 80/20 of operational cost and risk in Eastern Ladakh sustainment. The stock-head structure mirrors publicly documented Army Service Corps and Army Ordnance Corps organisational categories. Specific SKU choices — Composite Ration Pack, HSD diesel, kerosene/SKO, 5.56×45mm ball ammunition, 81mm mortar HE, oxygen cylinders, ECC mittens — are publicly documented in MoD annual reports and CAG audits.</p>
+
+  <p>Consumption rates are illustrative central estimates. The methodology for setting them: identify the publicly cited multiplier patterns between terrain classes (the 3-4× baseline difference between plains and high-altitude consumption that recurs in CAG audits), then set demo numbers that produce that multiplier shape. The kerosene multiplier from plains to ECC in this demo is 12×, with a 1.6× winter uplift on top — within the publicly cited range, but the specific point estimates are not claimed as Army scales of issue.</p>
+
+  <h3>Vehicles</h3>
+  <p>9 vehicle classes spanning road, animal, and air lift. The Stallion, Topaz, ALS, and ALSV families are publicly documented in MoD annual reports and manufacturer brochures. Helicopter classes — Cheetah/Cheetal, Mi-17 V5, CH-47F Chinook — are publicly documented in IAF inventory disclosures. Altitude derate curves follow published rotorcraft physics; specific derate percentages at 5,000m and 5,500m are illustrative central estimates aligned with publicly known operating limits at locations like Daulat Beg Oldi and Siachen ALGs.</p>
+
+  <h3>Scenarios</h3>
+  <p>Three scripted scenarios. Cascade math is computed against the locked entities in the other four files: a kerosene-burn calculation pulls the per-soldier-per-day rate from skus.json, the headcount from the scenario's documented assumption, and the terrain class from the post's altitude band. Every number traces to a specific cell in a specific other file, by design.</p>
+
+  <hr/>
+
+  <h2>What real-data deployment changes</h2>
+
+  <p>Phase 3 of the Bastion roadmap is a pilot deployment at one Brigade with real Army Service Corps, Army Ordnance Corps, EME, MES, IMD, and BRO data feeds under appropriate security controls. The provenance grade distinction collapses. Every post, depot, route, and SKU becomes grade-A by virtue of being a real entity in the Brigade's actual sustainment graph. Numerical figures move from illustrative central estimates to fitted values from real consumption logs and EME workshop records.</p>
+
+  <p>Demand forecasting moves from simplified linear-burn to fitted XGBoost with quantile confidence bands. Forecast accuracy targets at this stage: MAPE under 20% on the top-30 SKUs at the 30-day horizon. Route availability prediction moves from scripted scenarios to per-segment models trained on the actual IMD record. Resupply optimization moves from pre-computed scenario branches to a live MIP solver with warm-start re-planning under five seconds on disruption injection.</p>
+
+  <p>The operator-facing surface changes least, by design. The map view, the timeline scrubber, the drill-down panels, the three-options-per-alert pattern — all of these remain the same. An operator who learned the demo at iDEX and the production system at the pilot will not encounter a different interface.</p>
+
+  <hr/>
+
+  <h2>What the demo deliberately doesn't claim</h2>
+
+  <p>The demo does not claim to predict adversary action. Bastion is a sustainment platform; its scenarios cover weather, route closures, vehicle reliability, and demand surges. Adversary-action modelling belongs to Lighthouse, the ISR product, and is out of scope here.</p>
+
+  <p>The demo does not claim to reproduce real Army stocking levels or scales of issue. Day-zero inventory in each scenario is set to produce operationally interesting horizons — typically 27-45 days to stockout — for demonstration tension. Real War Wastage Reserve stocking and seasonal pre-positioning doctrine is not public and not modelled here.</p>
+
+  <p>The demo does not claim accuracy in the absolute INR figures shown in resupply-option cards. The relative cost ratios between options matter for tradeoff visualization; the absolute lakhs and crores are illustrative.</p>
+
+  <p>The demo does not claim its specific brigade-level formation assignments are accurate. They are illustrative against publicly documented divisional Areas of Responsibility.</p>
+
+  <p>The demo does not present itself as a decision-replacement system. Every critical-state alert ends with three resupply options and a tradeoff summary; the operator chooses. This design property is non-negotiable and will remain so in production. Indian Army logisticians do not adopt systems that remove operator agency, nor should they.</p>
+
+  <hr/>
+
+  <h2>Sources and references</h2>
+
+  <p><strong>Government:</strong> MoD Annual Reports across multiple years, MoD Demands for Grants documents, CAG Performance Audits on Army logistics and supply chain management, CAG audits of Army vehicle fleet condition and high-altitude clothing/equipment, Lok Sabha Standing Committee on Defence reports, Lok Sabha and Rajya Sabha Question and Answer archives on defence vehicles and logistics, PIB press releases from Ministry of Defence, Border Roads Organisation publications and project pages (Beacon, Vijayak, Himank, Deepak), India Meteorological Department historical bulletins and warnings, ISRO Bhuvan and Survey of India terrain data.</p>
+
+  <p><strong>Academic and think-tank:</strong> PRS India defence budget analyses, MP-IDSA monographs and issue briefs, CLAWS publications, USI Journal articles by serving and retired officers.</p>
+
+  <p><strong>News and OSINT:</strong> The Tribune, Greater Kashmir, Kashmir Observer, Reach Ladakh Bulletin, The Hindu, Indian Express, Times of India, Hindustan Times, Damien Symon's published OSINT writeups, Wikipedia formation pages for Northern Command, XIV Corps, 3 Infantry Division, and 8 Mountain Division.</p>
+
+  <p><strong>Manufacturer:</strong> Ashok Leyland Defence specifications for Stallion and Topaz, Tata Motors Defence specifications for ALS and LPTA family, Boeing CH-47F Chinook specifications, HAL Cheetah/Cheetal manuals.</p>
+
+  <div class="footer-meta">
+    Methodology document, Wk6 lock. For questions or to audit any specific entity's provenance, refer to the per-file <code>provenance_grade</code> and <code>provenance_note</code> fields in <code>data/fsp/</code>.<br/>
+    Bastion FSP · Silverpot Defence Technologies
+  </div>
+</div>
+</body>
+</html>
