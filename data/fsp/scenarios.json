@@ -127,7 +127,63 @@
         "non_obvious_insight": "8 of 12 DBO-axis Stallions hitting service interval in a 6-week window. Probability that 3+ simultaneously deadline before Day 75 surge: 67%.",
         "recommended_action": "Stagger preventive maintenance over Days 19-40 to avoid concurrent deadlining. Coordinate with EME workshop at Karu to ensure 9-vehicle minimum availability throughout Day 52-75 surge window.",
         "operator_value": "This insight is invisible without aggregating EME service records against forecast demand. Surfacing it 17 days before any vehicle actually fails is the platform's value proposition in a single example."
-      }
+      },
+
+      "scheduled_deliveries": [
+        {
+          "delivery_id": "DEL-S1-001",
+          "destination_post_id": "POST-001",
+          "origin": "DEPOT-KARU",
+          "via_edge": "EDGE-KARU-DBO",
+          "vehicle_class": "Stallion",
+          "vehicle_count": 4,
+          "dispatch_day": 12,
+          "eta_day": 14,
+          "actual_arrival_day": 14,
+          "cargo": [
+            {"sku_id": "SKU-POL-002", "name": "Kerosene", "quantity": 5000, "unit": "L"},
+            {"sku_id": "SKU-RAT-001", "name": "Composite ration packs", "quantity": 800, "unit": "packs"}
+          ],
+          "status": "delivered",
+          "notes": "Routine maintenance convoy, Day 14 arrival. Authored anchor in projection."
+        },
+        {
+          "delivery_id": "DEL-S1-002",
+          "destination_post_id": "POST-001",
+          "origin": "DEPOT-KARU",
+          "via_edge": "EDGE-KARU-DBO",
+          "vehicle_class": "Stallion",
+          "vehicle_count": 6,
+          "dispatch_day": 33,
+          "eta_day": 35,
+          "actual_arrival_day": 38,
+          "cargo": [
+            {"sku_id": "SKU-POL-002", "name": "Kerosene", "quantity": 9000, "unit": "L"}
+          ],
+          "status": "delivered_late",
+          "delay_reason": "3-day Shyok river crossing closure (Day 35 weather event)",
+          "notes": "Convoy departed on schedule, delayed 3 days at Shyok crossing per BRO advisory."
+        },
+        {
+          "delivery_id": "DEL-S1-003",
+          "destination_post_id": "POST-001",
+          "origin": "DEPOT-KARU",
+          "via_edge": "EDGE-KARU-DBO",
+          "vehicle_class": "Stallion",
+          "vehicle_count": 12,
+          "dispatch_day": 70,
+          "eta_day": 73,
+          "actual_arrival_day": 75,
+          "cargo": [
+            {"sku_id": "SKU-POL-002", "name": "Kerosene", "quantity": 27000, "unit": "L"},
+            {"sku_id": "SKU-POL-001", "name": "HSD diesel", "quantity": 8000, "unit": "L"},
+            {"sku_id": "SKU-CLO-002", "name": "ECC mittens", "quantity": 200, "unit": "pairs"},
+            {"sku_id": "SKU-CLO-004", "name": "SHA sleeping bags", "quantity": 60, "unit": "pieces"}
+          ],
+          "status": "delivered",
+          "notes": "Pre-winter surge convoy. Brings DBO winter kerosene reserve to 30kL target per MGS directive."
+        }
+      ]
     },
 
     {
@@ -248,7 +304,128 @@
           }
         ],
         "tradeoff_summary": "Speed vs reliability vs human comfort. A is fastest but riskiest. C is cheapest and most reliable but trades soldier comfort. B is the middle path. The system does not pick — the Brigadier picks."
-      }
+      },
+
+      "scheduled_deliveries": [
+        {
+          "delivery_id": "DEL-S2-001",
+          "destination_post_id": "POST-013",
+          "origin": "DEPOT-KARGIL",
+          "via_edge": "EDGE-KARGIL-DRASS",
+          "vehicle_class": "Stallion",
+          "vehicle_count": 8,
+          "dispatch_day": -3,
+          "eta_day": -2,
+          "actual_arrival_day": -2,
+          "cargo": [
+            {"sku_id": "SKU-POL-002", "name": "Kerosene", "quantity": 18000, "unit": "L"}
+          ],
+          "status": "delivered",
+          "notes": "Pre-winter pre-positioning to Kargil HQ. Last convoy before Manali road closure (Day -8)."
+        },
+        {
+          "delivery_id": "DEL-S2-002",
+          "destination_post_id": "POST-012",
+          "origin": "DEPOT-KARGIL",
+          "via_edge": "EDGE-KARGIL-DRASS",
+          "vehicle_class": "Stallion",
+          "vehicle_count": 3,
+          "dispatch_day": -2,
+          "eta_day": -1,
+          "actual_arrival_day": -1,
+          "cargo": [
+            {"sku_id": "SKU-POL-002", "name": "Kerosene", "quantity": 6500, "unit": "L"}
+          ],
+          "status": "delivered",
+          "notes": "Drass garrison pre-winter top-up."
+        },
+        {
+          "delivery_id": "DEL-S2-003",
+          "destination_post_id": "POST-015",
+          "origin": "POST-012",
+          "via_edge": "EDGE-DRASS-TIGER",
+          "vehicle_class": "Mule + Porter",
+          "vehicle_count": 0,
+          "dispatch_day": -10,
+          "eta_day": -7,
+          "actual_arrival_day": -6,
+          "cargo": [
+            {"sku_id": "SKU-POL-002", "name": "Kerosene (winter pre-stock)", "quantity": 2400, "unit": "L"},
+            {"sku_id": "SKU-MED-004", "name": "Oxygen cylinders", "quantity": 8, "unit": "cylinders"}
+          ],
+          "status": "delivered",
+          "notes": "Final mule/porter run before track closes. Tiger Hill OP pre-stocks for full 5-month winter."
+        },
+        {
+          "delivery_id": "DEL-S2-004",
+          "destination_post_id": "POST-013",
+          "origin": "DEPOT-LEH",
+          "via_edge": "EDGE-LEH-KARGIL",
+          "vehicle_class": "Stallion convoy",
+          "vehicle_count": 12,
+          "dispatch_day": 14,
+          "eta_day": 16,
+          "actual_arrival_day": null,
+          "cargo": [
+            {"sku_id": "SKU-POL-002", "name": "Kerosene (emergency airlift cargo)", "quantity": 32000, "unit": "L"},
+            {"sku_id": "SKU-RAT-001", "name": "Composite rations", "quantity": 4500, "unit": "packs"},
+            {"sku_id": "SKU-CLO-002", "name": "ECC mittens", "quantity": 350, "unit": "pairs"}
+          ],
+          "status": "in_transit",
+          "depends_on_alert": "OPT-S2-A or OPT-S2-B (truck portion)",
+          "notes": "Truck leg of recommended COA. Loaded with cargo airlifted to Leh on Day 13-15."
+        },
+        {
+          "delivery_id": "DEL-S2-005",
+          "destination_post_id": "POST-012",
+          "origin": "POST-013",
+          "via_edge": "EDGE-KARGIL-DRASS",
+          "vehicle_class": "Stallion",
+          "vehicle_count": 5,
+          "dispatch_day": 17,
+          "eta_day": 18,
+          "actual_arrival_day": null,
+          "cargo": [
+            {"sku_id": "SKU-POL-002", "name": "Kerosene", "quantity": 12000, "unit": "L"}
+          ],
+          "status": "scheduled",
+          "depends_on_alert": "follows DEL-S2-004 distribution",
+          "notes": "Onward distribution from Kargil to Drass after main airlift cargo arrives."
+        },
+        {
+          "delivery_id": "DEL-S2-006",
+          "destination_post_id": "POST-014",
+          "origin": "POST-013",
+          "via_edge": "EDGE-KARGIL-MUSHKOH",
+          "vehicle_class": "ALS",
+          "vehicle_count": 2,
+          "dispatch_day": 18,
+          "eta_day": 19,
+          "actual_arrival_day": null,
+          "cargo": [
+            {"sku_id": "SKU-POL-002", "name": "Kerosene", "quantity": 4000, "unit": "L"}
+          ],
+          "status": "scheduled",
+          "notes": "Mushkoh Valley OP onward delivery. Light vehicles only — Stallion struggles on this track."
+        },
+        {
+          "delivery_id": "DEL-S2-007",
+          "destination_post_id": "DEPOT-LEH",
+          "origin": "EXTERNAL_HINDON",
+          "via_edge": "EDGE-AIR-HINDON-LEH",
+          "vehicle_class": "C-17",
+          "vehicle_count": 5,
+          "dispatch_day": 13,
+          "eta_day": 15,
+          "actual_arrival_day": null,
+          "cargo": [
+            {"sku_id": "SKU-POL-002", "name": "Kerosene (emergency lift)", "quantity": 55000, "unit": "L"}
+          ],
+          "status": "scheduled",
+          "depends_on_alert": "OPT-S2-A",
+          "notes": "5x C-17 sorties Hindon→Leh. Cargo destined onward via DEL-S2-004."
+        }
+      ]
     },
 
     {
@@ -394,7 +571,85 @@
           }
         ],
         "tradeoff_summary": "A is risky (depletes elsewhere), B is balanced, C is robust. Cost ratio A:B:C is 0:1:2.3. Reliability ratio is 0.65:0.82:0.88. Different Brigadiers will choose differently — that's the point."
-      }
+      },
+
+      "scheduled_deliveries": [
+        {
+          "delivery_id": "DEL-S3-001",
+          "destination_post_id": "POST-001",
+          "origin": "DEPOT-KARU",
+          "via_edge": "EDGE-KARU-DBO",
+          "vehicle_class": "Stallion",
+          "vehicle_count": 12,
+          "dispatch_day": 14,
+          "eta_day": 16,
+          "actual_arrival_day": null,
+          "cargo": [
+            {"sku_id": "SKU-POL-002", "name": "Kerosene", "quantity": 45000, "unit": "L"},
+            {"sku_id": "SKU-POL-001", "name": "HSD diesel", "quantity": 12000, "unit": "L"},
+            {"sku_id": "SKU-RAT-001", "name": "Composite rations", "quantity": 3500, "unit": "packs"},
+            {"sku_id": "SKU-AMM-001", "name": "5.56x45 ball", "quantity": 25000, "unit": "rounds"},
+            {"sku_id": "SKU-CLO-002", "name": "ECC mittens", "quantity": 200, "unit": "pairs"}
+          ],
+          "status": "scheduled",
+          "planned_payload_tonnes": 73.8,
+          "actual_payload_tonnes_after_deadlines": 55.4,
+          "notes": "Pre-winter surge to DBO. Plan calls for 12 Stallions @ 7.5T sea-level x 0.82 derate at 5065m = 73.8t. After 3 deadlines (Days 8-10), 9 trucks @ 55.4t actual."
+        },
+        {
+          "delivery_id": "DEL-S3-002",
+          "destination_post_id": "POST-001",
+          "origin": "DEPOT-KARU",
+          "via_edge": "EDGE-KARU-DBO",
+          "vehicle_class": "Stallion (makeup convoy)",
+          "vehicle_count": 4,
+          "dispatch_day": 28,
+          "eta_day": 30,
+          "actual_arrival_day": null,
+          "cargo": [
+            {"sku_id": "SKU-POL-002", "name": "Kerosene (makeup load)", "quantity": 18000, "unit": "L"},
+            {"sku_id": "SKU-POL-005", "name": "Lubricant packs", "quantity": 12, "unit": "packs"}
+          ],
+          "status": "scheduled",
+          "depends_on_alert": "OPT-S3-B",
+          "notes": "Second convoy after EME workshop returns 3 deadlined Stallions to service (Day 25 turnaround). Carries makeup tonnes and expedited spares."
+        },
+        {
+          "delivery_id": "DEL-S3-003",
+          "destination_post_id": "POST-001",
+          "origin": "DEPOT-LEH",
+          "via_edge": "EDGE-AIR-LEH-ALG",
+          "vehicle_class": "Mi-17",
+          "vehicle_count": 4,
+          "dispatch_day": 16,
+          "eta_day": 18,
+          "actual_arrival_day": null,
+          "cargo": [
+            {"sku_id": "SKU-POL-002", "name": "Kerosene (palletized)", "quantity": 12000, "unit": "L"},
+            {"sku_id": "SKU-POL-005", "name": "Lubricants (high-priority)", "quantity": 8, "unit": "packs"}
+          ],
+          "status": "scheduled",
+          "depends_on_alert": "OPT-S3-C",
+          "notes": "Mi-17 supplement to road convoy. 4 sorties Leh-DBO @ 4t each = 16t (after altitude derate)."
+        },
+        {
+          "delivery_id": "DEL-S3-004",
+          "destination_post_id": "POST-002",
+          "origin": "DEPOT-KARU",
+          "via_edge": "EDGE-KARU-MURGO",
+          "vehicle_class": "ALS",
+          "vehicle_count": 3,
+          "dispatch_day": 22,
+          "eta_day": 23,
+          "actual_arrival_day": null,
+          "cargo": [
+            {"sku_id": "SKU-RAT-001", "name": "Rations", "quantity": 1200, "unit": "packs"},
+            {"sku_id": "SKU-POL-002", "name": "Kerosene", "quantity": 4000, "unit": "L"}
+          ],
+          "status": "scheduled",
+          "notes": "Routine Murgo transit-camp resupply. ALS preferred over Stallion for rough sections."
+        }
+      ]
     }
   ],
 
